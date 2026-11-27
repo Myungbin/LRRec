@@ -1,0 +1,10 @@
+# AlphaFree + inference-time post-processing -- see models/alphafreepost.py
+# configs/model/AlphaFree.yaml (with its validated dataset_params) is loaded first, so training is AlphaFree's.
+#   python main.py -m AlphaFreePost -d amazon_movie --eval_only --model_path ../data/pretrained/amazon_movie.pth.tar
+backbone: AlphaFree
+
+lambda_text: 0.0         # weight of the LR kNN channel (0 = off)
+text_gate: all           # all | degree | tail | pool: which items get the LR kNN score
+shift_out: 0.0           # added to the scores of the unreachable candidates i not in I+_u (0 = off, < 0 demotes)
+
+hyper_parameters: []

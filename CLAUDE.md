@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 LRRec is a library for language-representation (LR)-based recommendation. Its code structure is MMRec's
 (`../MMRec/src`), its data and protocol are AlphaFree's (`../AlphaFree`, official repo
 github.com/Minseojeonn/AlphaFree). All code lives under `src/`; run everything from there. Models: `AlphaFree`,
-`AlphaRec`, `RLMRec`, `MF`, `LightGCN`, `SimGCL`, `XSimGCL`. Baseline tuning: `scripts/tune_baselines.py` (paper ranges).
+`AlphaFreePost`, `AlphaRec`, `RLMRec`, `MF`, `LightGCN`, `SimGCL`, `XSimGCL`. Baseline tuning: `scripts/tune_baselines.py` (paper ranges).
 
 No test suite or linter. Correctness is checked by (1) `--eval_only` on the official AlphaFree checkpoints
 (`../data/pretrained/<dataset>.pth.tar`; Movie test R@20 must be 0.1263, Video 0.1114) and (2) training runs.
@@ -67,6 +67,10 @@ Datasets: `amazon_movie`, `amazon_book_2014`, `amazon_video`, `amazon_baby`, `st
 - **AlphaFree augmentation** (`models/alphafree.py:build_augmentation`) is cached in
   `data/<ds>/preprocessed/<lm_model>_Kc<K_c>_simb<sim_b>_selfexcl<0|1>/` (same layout as the AlphaFree fork).
   Keep `mlp_origin` / `mlp_aug` parameter names and non-persistent buffers so official checkpoints load strictly.
+- **AlphaFreePost** (`models/alphafreepost.py`): AlphaFree + inference-time post-processing (whitened LR kNN
+  channel `lambda_text` / `text_gate`, shift of the candidates outside I+_u `shift_out`), no extra parameters.
+  With both 0 the scores are AlphaFree's; with `--eval_only` on official checkpoints, Movie test R@20 is 0.1372
+  for `--shift_out -0.1` and 0.1468 for `--lambda_text 2`.
 - `deterministic: True` (default) + `CUBLAS_WORKSPACE_CONFIG` set in `main.py`: same seed -> same numbers.
   Graph models propagate with `utils.utils.build_graph` -> `SymmetricAdjacency.mm` (backward = A @ grad):
   `embedding_bag` when deterministic, cuSPARSE CSR (~2.5x faster, not repeatable) when `--deterministic False`.

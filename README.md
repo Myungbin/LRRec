@@ -35,6 +35,7 @@ The official AlphaFree checkpoints reproduce the official test numbers when eval
 | `-m` | Type | Idea | Loss | Paper |
 |---|---|---|---|---|
 | `AlphaFree` | LR-based | No user embeddings, no item IDs, no GNN. User LR = weighted sum of history LRs; an MLP maps LRs to the recommendation space; co-occurrence + LR-similarity augmentation gives a second view | InfoNCE (original + augmented view) + alignment | Jeon et al., *AlphaFree: Recommendation Free from Users, IDs, and GNNs*, WWW 2026 |
+| `AlphaFreePost` | LR-based (post-processing) | AlphaFree's checkpoint with an inference-time score change: + `lambda_text` x LR kNN score (cosine of ZCA-whitened LRs, history mean as the user), + `shift_out` for candidates outside AlphaFree's augmented interactions I+_u (collaboratively unreachable) | AlphaFree's | - |
 | `AlphaRec` | LR-based | User LR = mean of history LRs; shared MLP on LRs, then LightGCN propagation | InfoNCE on cosine scores | Sheng et al., *Language Representations Can be What Recommenders Need: Findings and Potentials*, ICLR 2025 |
 | `RLMRec` | LR-aligned ID-based | A LightGCN / SimGCL / XSimGCL backbone whose final embeddings are aligned with the LRs: contrastive (`con`) or masked reconstruction (`gen`) | backbone loss + alignment InfoNCE | Ren et al., *Representation Learning with Large Language Models for Recommendation*, WWW 2024 |
 | `MF` | ID-based baseline | Matrix factorization, score = e_u · e_i | BPR + L2 | Rendle et al., UAI 2009 |
@@ -193,7 +194,7 @@ python main.py -m <MODEL> -d <DATASET> [-g GPU] [-s] [-t TAG] [--eval_only --mod
 
 | Argument | Default | Meaning |
 |---|---|---|
-| `-m`, `--model` | `AlphaFree` | model class name (`AlphaFree`, `AlphaRec`, `RLMRec`, `MF`, `LightGCN`, `SimGCL`, `XSimGCL`) |
+| `-m`, `--model` | `AlphaFree` | model class name (`AlphaFree`, `AlphaFreePost`, `AlphaRec`, `RLMRec`, `MF`, `LightGCN`, `SimGCL`, `XSimGCL`) |
 | `-d`, `--dataset` | `amazon_movie` | dataset directory name under `data/` |
 | `-g`, `--gpu_id` | `0` | GPU index (sets `CUDA_VISIBLE_DEVICES`) |
 | `-s`, `--save_model` | off | save the best checkpoint (by validation score) in the run directory |
