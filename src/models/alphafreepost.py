@@ -20,7 +20,7 @@ scores too, so early stopping selects for the final scorer.
 import torch
 import torch.nn.functional as F
 
-from models.alphafree import AlphaFree
+from models.alphafree import AlphaFree, zca_whiten
 from utils.utils import gather_csr_rows
 
 TEXT_GATES = ("all", "degree", "tail", "pool")
@@ -44,7 +44,7 @@ class AlphaFreePost(AlphaFree):
             if self.text_gate in item_gate:
                 self.register_buffer("item_gate", item_gate[self.text_gate].to(self.device), persistent=False)
 
-    def _unreachable(self, users):
+    def unreachable_mask(self, users):
         """(B, n_items) mask of 1[i not in I+_u]."""
         indptr = self.inter_aug_norm[0]
         lens = indptr[users + 1] - indptr[users]
@@ -54,7 +54,7 @@ class AlphaFreePost(AlphaFree):
         mask[rows, items] = False
         return mask
 
-    def _text_scores(self, users):
+    def compute_text_scores(self, users):
         items, weights, offsets = gather_csr_rows(*self.inter_norm, users)
         user_text = F.embedding_bag(items, self.item_lr_white, offsets, mode="sum", per_sample_weights=weights)
         return F.normalize(user_text, dim=-1) @ self.item_text.T
@@ -63,9 +63,9 @@ class AlphaFreePost(AlphaFree):
         users = interaction[0]
         scores = super(AlphaFreePost, self).full_sort_predict(interaction)
         needs_pool = self.shift_out or (self.lambda_text and self.text_gate == "pool")
-        unreachable = self._unreachable(users) if needs_pool else None
+        unreachable = self.unreachable_mask(users) if needs_pool else None
         if self.lambda_text:
-            text_scores = self._text_scores(users)
+            text_scores = self.compute_text_scores(users)
             if self.text_gate == "pool":
                 text_scores = text_scores * unreachable
             elif self.text_gate != "all":
@@ -74,11 +74,3 @@ class AlphaFreePost(AlphaFree):
         if self.shift_out:
             scores = torch.where(unreachable, scores + self.shift_out, scores)
         return scores
-
-
-def zca_whiten(item_lr, eps=1e-4):
-    """ZCA whitening of the rows of ``item_lr``; eps is relative to the largest eigenvalue."""
-    centered = item_lr.double() - item_lr.double().mean(0, keepdim=True)
-    eigval, eigvec = torch.linalg.eigh(centered.T @ centered / centered.shape[0])
-    whitener = eigvec @ torch.diag(1.0 / torch.sqrt(eigval + eps * eigval.max())) @ eigvec.T
-    return (centered @ whitener).float()

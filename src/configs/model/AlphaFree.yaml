@@ -15,6 +15,15 @@ K_c: 5                   # number of co-occurring candidates per item (S_i)
 sim_b: raw               # raw = co-occurrence count, cosine = count / sqrt(deg_i deg_j)
 exclude_self: False      # drop the popularity self-loop from the S_i candidates
 aug_mode: both           # both | inter | rep | none (which augmentation feeds the augmented view)
+encoder: mlp             # mlp (paper, 2 layers) | linear | mlp3 (one more hidden layer)
+rec_loss: infonce        # infonce | bpr (pairwise, same cos / tau_r scores and negatives)
+logq: False              # logQ correction of in-batch negatives (needs neg_sample_num: 0)
+aux_weight: 0.0          # weight of the aux target: a semantic neighbour of the target outside I+_u (0 = off)
+aux_k: 10                # semantic / co-occurrence neighbours per item for the aux candidates
+aux_kappa: 0.5           # NCER weight of shared neighbours in the aux sampling probability
+aux_neg: shared          # shared: aux InfoNCE reuses the pair's negatives | fresh: its own uniform draw
+aux_target: user         # user: pull the user to j (j outside I+_u) | item: pull the target item to j
+ii_k: 0                  # item-item graph (MGCN-style): origin item = e_i + mean of its k LR-nearest items (0 = off)
 
 # validated hyper-parameters per dataset (official configs/<dataset>.yaml, README Table)
 dataset_params:
