@@ -1,0 +1,6 @@
+# AlphaFree + zero-shot whitened LR channel with a learned weight -- see models/alphafree_v1.py
+# configs/model/AlphaFree.yaml (with its validated dataset_params) is loaded first; nothing else to set.
+#   python main.py -m AlphaFree_v1 -d amazon_movie -g 0
+backbone: AlphaFree
+
+hyper_parameters: []
